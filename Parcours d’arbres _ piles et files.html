@@ -1,0 +1,119 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Parcours d’arbres : piles et files</title>
+<meta name="claude:search" content="Laboratoire de Terminale NSI sur les parcours en largeur et en profondeur d’un arbre binaire. Animation pas à pas de la pile et de la file, code Python surligné, mode prédiction, comparaison et exercices corrigés.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f6fa;--card:#fff;--ink:#17233c;--line:#c9d3e4;--f:#146c94;--p:#8a3ffc;--act:#f2a900;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111827;--card:#1b2538;--ink:#e8eefb;--line:#394866;--f:#58bfe6;--p:#b794ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111827;--card:#1b2538;--ink:#e8eefb;--line:#394866;--f:#58bfe6;--p:#b794ff}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:12px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}button{cursor:pointer}.on{background:var(--f);color:var(--bg)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.cols>*{min-width:0}
+.x{overflow-x:auto}svg{display:block;margin:auto}line{stroke:var(--line);stroke-width:2}circle{fill:var(--card);stroke:var(--f);stroke-width:3}text{fill:var(--ink);text-anchor:middle;font-weight:700}
+.wait circle{stroke:var(--p);stroke-dasharray:4 3}.done circle{fill:var(--f)}.done text{fill:var(--card)}.act circle{fill:var(--act)}.act text{fill:#17233c}
+.s{display:flex;gap:4px;min-height:44px}.s span{border:2px solid var(--f);border-radius:6px;padding:6px 12px;white-space:nowrap}.s.pile{flex-direction:column-reverse;align-items:center;min-height:200px;justify-content:flex-start}.pile span{border-color:var(--p);min-width:90px;text-align:center;padding:2px}
+pre{background:var(--bg);padding:8px;border-radius:6px;overflow-x:auto;font-size:.85rem}pre b{display:block;background:var(--act);color:#17233c}pre div{min-height:1.4em}
+</style></head><body><main><h1>Parcours d’arbres : la file et la pile</h1><div class="row" id="nav"></div><div id="app"></div></main>
+<script>
+const $=s=>document.querySelector(s);
+const A={
+largeur:{n:'Largeur (file)',file:1,c:`def BFS(arbre):
+    file = Queue()
+    file.put(arbre)
+    sol = []
+    while not file.empty():
+        a = file.get()
+        if a is not None:
+            sol.append(a.data)
+            file.put(a.left)
+            file.put(a.right)
+    return sol`},
+prefixe:{n:'Profondeur préfixe (pile d’appels)',o:'VLR',c:`def prefixe(arbre):
+    if arbre is None:
+        return None
+    print(arbre.data, end='-')   # racine
+    prefixe(arbre.left)          # puis gauche
+    prefixe(arbre.right)         # puis droite`},
+infixe:{n:'Profondeur infixe (pile d’appels)',o:'LVR',c:`def infixe(arbre):
+    if arbre is None:
+        return None
+    infixe(arbre.left)           # gauche d’abord
+    print(arbre.data, end='-')   # puis racine
+    infixe(arbre.right)          # puis droite`},
+postfixe:{n:'Profondeur postfixe (pile d’appels)',o:'LRV',c:`def postfixe(arbre):
+    if arbre is None:
+        return None
+    postfixe(arbre.left)         # gauche d’abord
+    postfixe(arbre.right)        # puis droite
+    print(arbre.data, end='-')   # racine en dernier`}};
+const has=(t,i)=>t[i]!=null, name=(t,i)=>has(t,i)?t[i]:'None';
+function frames(t,k){
+ let F=[],s=[],out=[],done=[];
+ const add=(line,act,msg)=>F.push({line,act,msg,done:[...done],out:[...out],ids:s.map(x=>x.i??x),s:s.map(x=>x.i!=null?`(${name(t,x.i)}, ${x.v?'True':'False'})`:name(t,x))});
+ const visit=(i,line)=>{out.push(t[i]);done.push(i);add(line,i,`On ajoute ${t[i]} au résultat.`)};
+ if(k=='largeur'){s=[0];add(2,null,'On enfile la racine.');while(s.length){let i=s.shift();add(5,i,`Défiler : on retire ${name(t,i)} en tête de file.`);if(has(t,i)){visit(i,7);s.push(2*i+1);add(8,i,`Enfiler le fils gauche : ${name(t,2*i+1)}.`);s.push(2*i+2);add(9,i,`Enfiler le fils droit : ${name(t,2*i+2)}.`)}else add(6,null,'None : rien à faire.')}add(10,null,'La file est vide : fin.')}
+ else{const go=i=>{const ici=has(t,i)?i:null,appel=`${k}(${name(t,i)})`;s.push(i);add(0,ici,`Appel ${appel} : on l’empile.`);
+   if(ici===null)add(2,null,'Arbre vide : cas de base, retour immédiat.');
+   else[...A[k].o].forEach((x,n)=>{if(x=='V')visit(i,3+n);else{add(3+n,i,`Depuis ${t[i]} : appel sur le fils ${x=='L'?'gauche':'droit'}.`);go(2*i+(x=='L'?1:2))}});
+   s.pop();add(ici===null?2:5,ici,`Retour : ${appel} est dépilé.`)};
+  go(0);add(null,null,'La pile d’appels est vide : fin.')}
+ return F}
+const depth=i=>Math.floor(Math.log2(i+1));
+function svg(t,f={done:[],ids:[]},act){
+ let order=[];(function w(i){if(has(t,i)){w(2*i+1);order.push(i);w(2*i+2)}})(0);
+ if(!order.length)return '<p>Arbre vide (None).</p>';
+ let p={};order.forEach((i,x)=>p[i]=[26+x*42,26+depth(i)*62]);
+ let W=order.length*42+10,H=Math.max(...order.map(depth))*62+54,e='',c='';
+ for(let i of order){let[x,y]=p[i];for(let j of[2*i+1,2*i+2])if(p[j])e+=`<line x1="${x}" y1="${y}" x2="${p[j][0]}" y2="${p[j][1]}"/>`;
+  c+=`<g data-i="${i}" class="${i===f.act?'act':f.done.includes(i)?'done':f.ids.includes(i)?'wait':''} ${i===act?'act':''}"><circle cx="${x}" cy="${y}" r="19"/><text x="${x}" y="${y+5}">${t[i]}</text></g>`}
+ return `<svg width="${W}" height="${H}">${e}${c}</svg>`}
+const P={'Exemple du cours (largeur)':[8,4,5,2,1,null,3],'Arbre filiforme':[1,null,2,null,null,null,3,...Array(7).fill(null),4],'Arbre parfait':[1,2,3,4,5,6,7]};
+let T=[...P['Exemple du cours (largeur)']],timer,sel=null,S={};
+try{S=JSON.parse(localStorage.getItem('nsiPF'))||{}}catch(e){}
+const rnd=n=>{let t=[1+Math.random()*9|0],free=[1,2],used=new Set(t);while(used.size<n){let j=free.splice(Math.random()*free.length|0,1)[0],v;do v=1+Math.random()*60|0;while(used.has(v));used.add(v);t[j]=v;if(2*j+2<31)free.push(2*j+1,2*j+2)}t[0]=61+Math.random()*30|0;return t};
+const opts=()=>Object.entries(A).map(([k,a])=>`<option value="${k}">${a.n}</option>`).join('');
+function player(n,render){
+ clearInterval(timer);let i=0;
+ $('#ctl').innerHTML=`<button id="rz">Début</button><button id="pv">Précédent</button><button id="pl">Lecture</button><button id="nx">Suivant</button><button id="fin">Fin</button><label>Vitesse <input id="sp" type="range" min="1" max="6" value="2"></label><span id="ct"></span>`;
+ const show=j=>{i=Math.max(0,Math.min(n-1,j));$('#ct').textContent=`Étape ${i+1}/${n}`;render(i)},stop=()=>{clearInterval(timer);$('#pl').textContent='Lecture'};
+ const go=j=>()=>{stop();show(j())};$('#rz').onclick=go(()=>0);$('#pv').onclick=go(()=>i-1);$('#nx').onclick=go(()=>i+1);$('#fin').onclick=go(()=>n-1);
+ $('#pl').onclick=()=>{if($('#pl').textContent=='Pause')return stop();if(i==n-1)show(0);$('#pl').textContent='Pause';timer=setInterval(()=>i<n-1?show(i+1):stop(),2000/$('#sp').value)};show(0)}
+const box=(f,k)=>`<p>${A[k].file?'File (on sort à gauche, on entre à droite)':'Pile d’appels (le dernier appel est au sommet, en haut)'}</p><div class="x"><div class="s ${A[k].file?'':'pile'}">${f.s.map(x=>`<span>${x}</span>`).join('')||'<i>vide</i>'}</div></div><p>Résultat : <b>[${f.out.join(', ')}]</b></p>`;
+function labo(){
+ $('#app').innerHTML=`<section><div class="row"><select id="pre">${Object.keys(P).map(x=>`<option>${x}</option>`).join('')}</select><button id="al">Arbre aléatoire</button><label>Liste <input id="li" size="22"></label><button id="ap">Appliquer</button></div><div class="x" id="ed"></div><div class="row">Touche un nœud, puis : <input id="v" type="number" value="10" style="width:80px"><button data-d="1">Ajouter à gauche</button><button data-d="2">Ajouter à droite</button><button data-d="0">Supprimer</button></div><small>Liste : fils de l’indice i en 2i+1 et 2i+2, « _ » pour vide (5 niveaux au plus).</small></section>
+ <section><div class="row"><select id="alg">${opts()}</select><label><input type="checkbox" id="dv"> Mode prédiction : je devine le prochain nœud visité</label></div><div class="row" id="ctl"></div><p id="msg" aria-live="polite"></p><div class="cols"><div><div class="x" id="tr"></div><div id="st"></div></div><pre id="code"></pre></div></section>`;
+ const run=()=>{clearInterval(timer);let k=$('#alg').value,F=frames(T,k);$('#msg').textContent='';
+  const draw=f=>{$('#tr').innerHTML=svg(T,f);$('#st').innerHTML=box(f,k);$('#code').innerHTML=A[k].c.split('\n').map((l,j)=>j==f.line?`<b>${l}</b>`:`<div>${l}</div>`).join('')};
+  if($('#dv').checked){let V=F.filter(f=>f.msg.startsWith('On ajoute')),q=0,err=0;$('#ctl').innerHTML='';
+   const next=m=>{let f=q?V[q-1]:F[0];draw({...f,act:null});$('#msg').textContent=m;$('#tr').querySelectorAll('g').forEach(g=>g.onclick=()=>{if(q>=V.length)return;if(+g.dataset.i===V[q].act){q++;next(q==V.length?`Terminé avec ${err} erreur(s).`:'Bien. Et ensuite ?')}else{err++;next(k=='largeur'?'Non : regarde la tête de la file.':'Non : quel est le prochain nœud que la pile va faire sortir ?')}})};next('Touche le premier nœud qui sera ajouté au résultat.')}
+  else player(F.length,i=>{draw(F[i]);$('#msg').textContent=F[i].msg})};
+ const maj=()=>{$('#ed').innerHTML=svg(T,undefined,sel);$('#li').value=Array.from(T,x=>x??'_').join(',');$('#ed').querySelectorAll('g').forEach(g=>g.onclick=()=>{sel=+g.dataset.i;maj()});run()};
+ $('#pre').onchange=e=>{T=[...P[e.target.value]];sel=null;maj()};$('#al').onclick=()=>{T=rnd(5+Math.random()*5|0);sel=null;maj()};
+ $('#ap').onclick=()=>{let a=$('#li').value.split(',').slice(0,31).map(x=>x.trim()===''||isNaN(+x)?null:+x);T=a.map((x,i)=>i&&a[(i-1)>>1]==null?(a[i]=null):x);sel=null;maj()};
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{let d=+b.dataset.d,v=+$('#v').value;if(!has(T,0)){T=[v]}else if(sel!=null){if(d){let j=2*sel+d;if(j<31&&!has(T,j))T[j]=v}else{(function del(i){if(has(T,i)){T[i]=null;del(2*i+1);del(2*i+2)}})(sel);sel=null}}maj()});
+ $('#alg').onchange=$('#dv').onchange=run;maj()}
+function comparer(){
+ $('#app').innerHTML=`<section><p>Même arbre (celui du laboratoire), deux méthodes, avançant en même temps.</p><div class="row"><select id="a">${opts()}</select><select id="b">${opts()}</select></div><div class="row" id="ctl"></div><div class="cols"><div id="g"></div><div id="d"></div></div></section>`;
+ $('#b').value='prefixe';
+ const run=()=>{let k=[$('#a').value,$('#b').value],F=k.map(x=>frames(T,x));player(Math.max(F[0].length,F[1].length),i=>['#g','#d'].forEach((id,n)=>{let f=F[n][Math.min(i,F[n].length-1)];$(id).innerHTML=`<h3>${A[k[n]].n}</h3><div class="x">${svg(T,f)}</div><p>${f.msg}</p>${box(f,k[n])}`}))};
+ $('#a').onchange=$('#b').onchange=run;run()}
+function cours(){$('#app').innerHTML=`<section><h2>Deux structures, deux ordres de sortie</h2><p><b>File</b> (FIFO) : le premier entré sort le premier, comme à la cantine. Les nœuds d’un niveau sortent donc avant leurs enfants : c’est le <b>parcours en largeur</b>.</p><p><b>Pile</b> (LIFO) : le dernier entré sort le premier, comme une pile d’assiettes. On descend au bout d’une branche avant de revenir : c’est le <b>parcours en profondeur</b>.</p><h2>Les trois parcours en profondeur</h2><p>Préfixe : racine, gauche, droite. Infixe : gauche, racine, droite. Postfixe : gauche, droite, racine.</p><h2>À observer</h2><p>Dans les trois parcours en profondeur, on appelle toujours le fils gauche avant le fils droit. Qu’est-ce qui change d’un code à l’autre ?</p><p><small>Les codes reprennent le cours (transcription remise en forme).</small></p></section>`}
+function exos(){
+ $('#app').innerHTML=`<section><div class="row"><select id="alg">${opts()}</select><select id="ty"><option value="o">Donner l’ordre de visite</option><option value="s">Donner le contenu de la file ou pile</option></select><select id="nb"><option value="4">Débutant</option><option value="6">Intermédiaire</option><option value="9">Avancé</option></select><button id="new">Nouvel exercice</button></div><div id="q"></div><p id="sc"></p></section>`;
+ const score=()=>$('#sc').textContent='Réussite au premier essai : '+(Object.entries(S).map(([k,[a,b]])=>`${A[k].n} ${a}/${b}`).join(' ; ')||'aucun exercice terminé');
+ const make=()=>{let k=$('#alg').value,t=rnd(+$('#nb').value),F=frames(t,k),last=F[F.length-1],Q,R,f=last,first=true;
+  if($('#ty').value=='s'){let c=F.filter(x=>x.msg.startsWith('On ajoute')),n=1+Math.random()*(c.length-1)|0;f=F[F.indexOf(c[n])+(k=='largeur'?2:0)];R=f.s.map(x=>String(x).replace(/\((.*), (.*)\)/,'$1:$2'));Q=`On exécute jusqu’à : « ${f.msg} » (après l’ajout de ${c[n].out.at(-1)} au résultat). Écris le contenu de la ${k=='largeur'?'file, de la tête à la queue':'pile, du bas vers le sommet'}. Sépare par des espaces, écris None si besoin.`}
+  else{R=last.out.map(String);Q='Écris les valeurs dans l’ordre de visite, séparées par des espaces.'}
+  $('#q').innerHTML=`<div class="x">${svg(t)}</div><p>${Q}</p><div class="row"><input id="r" size="28" aria-label="Réponse"><button id="ok">Vérifier</button><button id="hi">Indice</button></div><div id="fb"></div>`;
+  const hint=k=='largeur'?'File : le premier entré sort le premier.':'Pile : le dernier entré sort le premier.';
+  $('#hi').onclick=()=>$('#fb').textContent=hint;
+  $('#ok').onclick=()=>{let r=$('#r').value.trim().toLowerCase().split(/[\s,;]+/).filter(Boolean),a=R.map(x=>x.toLowerCase()),e=a.findIndex((x,i)=>x!=r[i]),good=e<0&&r.length==a.length,shown=F.slice(0,F.indexOf(f)+1).filter(x=>/^(Défiler|On ajoute|Enfiler|Appel|Retour)/.test(x.msg));
+   if(first){let s=S[k]||[0,0];S[k]=[s[0]+good,s[1]+1];first=false;try{localStorage.setItem('nsiPF',JSON.stringify(S))}catch(x){}score()}
+   $('#fb').innerHTML=`<p><b>${good?'Correct':e>0?'Partiellement correct':'Incorrect'}</b>${good?'':` : écart à la position ${e<0?a.length+1:e+1}. ${hint}`}</p><details><summary>Correction pas à pas</summary><p>Réponse : <b>${R.join(' ')||'(vide)'}</b></p><ol>${shown.map(x=>`<li>${x.msg}</li>`).join('')}</ol></details>`}};
+ $('#new').onclick=$('#alg').onchange=$('#ty').onchange=$('#nb').onchange=make;make();score()}
+const V={Cours:cours,Laboratoire:labo,Comparaison:comparer,Exercices:exos};
+function route(k){clearInterval(timer);$('#nav').innerHTML=Object.keys(V).map(x=>`<button class="${x==k?'on':''}">${x}</button>`).join('');document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>route(b.textContent));V[k]()}
+route('Laboratoire');
+</script></body></html>
